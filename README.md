@@ -1,6 +1,6 @@
 # Explore Kolkata — 3D Story Map
 
-A Web GIS portfolio project by Sk Wasim Aktar. Explore the original 41 places with an interactive 2D map and an optional building-extrusion 3D view.
+A Web GIS portfolio project by Sk Wasim Aktar. Explore the original 41 places with an interactive 2D map and an optional building-extrusion 3D view, including a WebGL-independent rendering mode.
 
 ## Use
 - Search by place name, category or area; click a marker or move through a filtered collection.
@@ -11,7 +11,7 @@ A Web GIS portfolio project by Sk Wasim Aktar. Explore the original 41 places wi
 
 ## Data and services
 - Original place catalogue (41 places), retained in `places.js`; original descriptions, times and coordinates have not been independently field-verified.
-- Map data © OpenStreetMap contributors. 2D tiles: OpenStreetMap / CARTO. 3D: MapLibre GL JS 4.7.1 with OpenFreeMap Liberty / OpenMapTiles. Building heights depend on mapped or estimated data and detail varies with coverage; not photogrammetric models.
+- Map data © OpenStreetMap contributors. 2D tiles: OpenStreetMap / CARTO. 3D: MapLibre GL JS 4.7.1 with OpenFreeMap Liberty / OpenMapTiles. The compatibility mode projects actual vector-tile building footprints and heights onto a Canvas 2D surface. Building heights depend on mapped or estimated data and detail varies with coverage; not photogrammetric models.
 - Photography from Wikimedia Commons search, with file-page/artist/license attribution when available. Automatic results can depict related views; no generic photograph is used as a replacement when a result fails.
 - OSRM public route service. External services and WebGL availability determine whether a view loads.
 
