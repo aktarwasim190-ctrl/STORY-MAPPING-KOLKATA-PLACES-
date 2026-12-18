@@ -2,6 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// Strip link-opening tracking without changing a selected place or unrelated parameters.
+(() => {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('utm_source')?.toLowerCase() === 'chatgpt.com') {
+    for (const key of [...url.searchParams.keys()]) {
+      if (key.startsWith('utm_')) url.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071018">
 <meta name="description" content="Discover 41 places across Kolkata through an interactive map, real photographs and an optional 3D city view.">
