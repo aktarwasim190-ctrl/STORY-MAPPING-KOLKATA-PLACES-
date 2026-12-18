@@ -4,29 +4,100 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071018">
-<title>Explore Kolkata — Immersive Story Map</title>
-<style>
-html,body{margin:0;height:100%;background:#061019;color:#fff;font-family:Inter,Segoe UI,Arial,sans-serif}.boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:radial-gradient(circle at 50% 35%,#172937,#061019 58%);z-index:99999}.spinner{width:42px;height:42px;border:3px solid #2c3d4d;border-top-color:#c68f5c;border-radius:50%;animation:spin .85s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.boot b{font-size:18px}.boot span{font-size:12px;color:#bdc9d5}
-</style>
+<meta name="description" content="Discover 41 places across Kolkata through an interactive map, real photographs and an optional 3D city view.">
+<title>Explore Kolkata — 3D Story Map</title>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
+<link rel="preconnect" href="https://commons.wikimedia.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
-<div class="boot"><div class="spinner"></div><b>Preparing Kolkata Story Map</b><span>Loading photos, map and immersive animations…</span></div>
-<script>
-(async()=>{
-  try{
-    const parts=await Promise.all([1,2,3,4].map(i=>fetch(`payload_${i}.txt?v=2`,{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('payload '+i);return r.text()})));
-    const b64=parts.join('').trim();
-    const bin=atob(b64);
-    const bytes=new Uint8Array(bin.length);
-    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-    const ds=new DecompressionStream('gzip');
-    const stream=new Blob([bytes]).stream().pipeThrough(ds);
-    const html=await new Response(stream).text();
-    document.open();document.write(html);document.close();
-  }catch(err){
-    document.body.innerHTML='<div style="padding:42px;background:#061019;color:#fff;min-height:100vh;font-family:Arial"><h2>Story Map could not start</h2><p>'+String(err)+'</p><p>Please refresh once.</p></div>';
-  }
-})();
-</script>
+<div class="app">
+  <section class="map-shell" aria-label="Interactive Kolkata map">
+    <div id="map"></div>
+    <div id="map3d" aria-label="3D city map" hidden></div>
+    <div class="map-vignette"></div>
+    <div class="top-ui">
+      <div class="brand glass">
+        <small>KOLKATA · INTERACTIVE ATLAS</small>
+        <strong>Explore Kolkata<span class="brand-dot"></span></strong>
+        <span class="brand-sub">41 places · Heritage, culture & nature</span>
+      </div>
+      <div class="tools glass">
+        <div class="tools-grid">
+          <div class="search-wrap">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input id="searchInput" type="search" aria-label="Search places" placeholder="Find a place…" autocomplete="off" aria-controls="suggestions" aria-expanded="false">
+            <div id="suggestions" role="listbox" aria-label="Matching places" hidden></div>
+          </div>
+          <select id="categoryFilter" aria-label="Filter places by category"><option value="all">All places</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="map-toolbar glass" aria-label="Map view controls">
+      <div class="mode-buttons" role="group" aria-label="Map dimension">
+        <button id="view2d" aria-pressed="true" title="2D map">2D</button>
+        <button id="view3d" aria-pressed="false" title="Explore three-dimensional buildings"><i class="fa-solid fa-cube" aria-hidden="true"></i> 3D city</button>
+      </div>
+      <div class="toolbar-divider"></div>
+      <button id="overviewBtn" title="Fit all visible places" aria-label="Fit all visible places"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+      <button id="focusBtn" title="Focus selected place" aria-label="Focus selected place"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i></button>
+      <button id="northBtn" title="Reset compass" aria-label="Reset map north">N <span aria-hidden="true">↑</span></button>
+    </div>
+    <div id="viewMessage" role="status" aria-live="polite" class="view-message glass" hidden></div>
+    <div id="cityHint" class="city-hint glass" hidden>3D building heights may be estimated · Drag with right mouse button or use touch to rotate</div>
+    <div class="map-status">
+      <div class="route-chip glass" id="routeChip" role="status" aria-live="polite">Select a place or search to begin.</div>
+      <button id="fitRouteBtn" class="glass" hidden>Fit route</button>
+    </div>
+    <details class="legend glass" id="legend"><summary>Map legend <span id="legendCount"></span></summary><div class="legend-grid" id="legendGrid"></div></details>
+  </section>
+  <aside class="story" id="storyPanel">
+    <div class="theme-transition" id="themeTransition" aria-hidden="true">
+      <div class="transition-card"><i id="transitionIcon" class="fa-solid fa-landmark"></i><small id="transitionLabel">Entering experience</small><strong id="transitionTitle">Kolkata</strong></div>
+    </div>
+    <div class="story-inner">
+      <div class="story-top">
+        <div><div class="kicker">Curated city journey</div><div id="experienceName">Historic Kolkata</div></div>
+        <div class="story-top-right"><button id="place3dBtn" class="outline-btn" title="Explore selected place in 3D"><i class="fa-solid fa-cube" aria-hidden="true"></i> View in 3D</button><div class="counter" id="counter">1 / 41</div></div>
+      </div>
+      <div class="hero-wrap">
+        <div class="hero" id="hero">
+          <div class="hero-skeleton"></div>
+          <img id="heroImage" alt="">
+          <div class="photo-state" id="photoState" role="status"></div>
+          <div class="hero-copy"><div class="hero-label" id="heroLabel">Heritage experience</div><div class="hero-quote" id="heroQuote">A place-based journey through Kolkata.</div></div>
+        </div>
+        <div class="gallery" id="gallery" aria-label="Place photographs"></div>
+        <div id="imageCredit" class="image-credit" aria-live="polite"></div>
+      </div>
+      <div class="content" id="storyContent">
+        <div class="place-tag"><span></span><span id="categoryText">Category</span></div>
+        <h1 id="placeName">Victoria Memorial</h1>
+        <div id="zone"></div>
+        <div class="section"><div class="section-title">Why this place stands out</div><div class="speciality" id="speciality"></div></div>
+        <div class="section">
+          <div class="section-title">Story</div><div class="description" id="description"></div>
+          <div class="meta-grid"><div class="meta"><b>Best time</b><span id="bestTime"></span></div><div class="meta"><b>Coordinates</b><span id="coordinates"></span></div></div>
+          <div class="place-actions"><a id="directionsLink" class="outline-btn" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-route" aria-hidden="true"></i> Directions</a><button id="shareBtn" class="outline-btn"><i class="fa-solid fa-link" aria-hidden="true"></i> Copy place link</button></div>
+        </div>
+        <div class="section">
+          <div class="section-title">Immersive themed animation</div>
+          <div class="animation-zone"><div class="animation-title" id="animationTitle">Experience</div><div id="animationScene"></div><div id="animationCaption">Smooth themed animation.</div></div>
+        </div>
+        <details class="about"><summary>About this map</summary><p>Explore Kolkata is a Web GIS portfolio project by Sk Wasim Aktar. The 41 place records are from the original project. Map data © OpenStreetMap contributors; the 3D vector map is served by OpenFreeMap / OpenMapTiles. Images are retrieved from Wikimedia Commons and may show related views. Routes are estimated by OSRM, where available. Building coverage and heights are approximate and are not surveying-grade measurements.</p></details>
+      </div>
+      <div class="nav"><button id="prevBtn">← Previous place</button><button id="nextBtn">Next place →</button></div>
+    </div>
+  </aside>
+</div>
+<noscript>JavaScript is required to explore the map.</noscript>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="places.js?v=3"></script>
+<script src="themes.js?v=3"></script>
+<script src="city3d.js?v=3"></script>
+<script src="story.js?v=3"></script>
 </body>
 </html>
